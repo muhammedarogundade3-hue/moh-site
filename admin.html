@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Admin · Moh Educational Consult</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f5f6f8;color:#111}
+.w{max-width:980px;margin:0 auto;padding:20px}h1{font-size:22px;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.c{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001}.c b{display:block;font-size:34px}.c span{color:#555;font-size:14px}
+.big{background:#111;color:#fff}.big span{color:#ccc}
+input,button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid #bbb}button{background:#111;color:#fff;border:0;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid #eee}th{background:#fafafa}.t{overflow-x:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}#err{color:#c00}
+</style></head><body><div class="w">
+<h1>Candidate dashboard</h1>
+<div id="login" class="row"><input id="k" type="password" placeholder="Admin key"><button id="go">View</button><span id="err"></span></div>
+<div id="dash" hidden>
+ <div class="cards">
+  <div class="c big"><b id="a">0</b><span>Total logins (tests started)</span></div>
+  <div class="c"><b id="b">0</b><span>Unique candidates (devices)</span></div>
+  <div class="c"><b id="t">0</b><span>Logins today</span></div>
+  <div class="c"><b id="d">0</b><span>Completed tests</span></div>
+  <div class="c"><b id="v">0%</b><span>Average score</span></div>
+ </div>
+ <div class="cards" id="st"></div>
+ <div class="row"><button id="rf">Refresh</button><button id="ex">Download CSV</button><span id="up" style="color:#666;font-size:13px"></span></div>
+ <div class="t"><table><thead><tr><th>Time (Lagos)</th><th>Name</th><th>Stream</th><th>Elective</th><th>Status</th><th>Score</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<script>
+var key="";function $(i){return document.getElementById(i)}
+function h(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function load(){fetch("/api/stats",{headers:{"x-admin-key":key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(s){
+ $("login").hidden=true;$("dash").hidden=false;sessionStorage.setItem("k",key);
+ $("a").textContent=s.totalLogins;$("b").textContent=s.uniqueCandidates;$("t").textContent=s.todayLogins;$("d").textContent=s.completed;$("v").textContent=s.averageScorePercent+"%";
+ $("st").innerHTML=Object.keys(s.byStream).map(function(k){return '<div class="c"><b>'+s.byStream[k]+'</b><span>'+h(k)+' stream</span></div>'}).join("");
+ $("rows").innerHTML=s.recent.map(function(r){return "<tr><td>"+new Date(r.time).toLocaleString("en-GB",{timeZone:"Africa/Lagos"})+"</td><td>"+h(r.name)+"</td><td>"+h(r.stream)+"</td><td>"+h(r.elective)+"</td><td>"+r.status+"</td><td>"+r.score+"</td></tr>"}).join("");
+ $("up").textContent="Updated "+new Date().toLocaleTimeString()}).catch(function(){$("err").textContent="Wrong admin key.";sessionStorage.removeItem("k")})}
+$("go").onclick=function(){key=$("k").value;load()};$("rf").onclick=load;
+$("k").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
+$("ex").onclick=function(){fetch("/api/export.csv",{headers:{"x-admin-key":key}}).then(function(r){return r.blob()}).then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="candidates.csv";a.click()})};
+if(sessionStorage.getItem("k")){key=sessionStorage.getItem("k");load()}
+</script></div></body></html>
